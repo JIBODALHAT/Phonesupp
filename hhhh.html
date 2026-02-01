@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Financial Tracker Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-6 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between mb-8 bg-white p-6 rounded-2xl shadow-lg border border-indigo-100">
+            <div class="mb-4 md:mb-0">
+                <h1 class="text-3xl md:text-4xl font-black text-indigo-900">Shop Financial Tracker Pro</h1>
+                <p class="text-gray-600 mt-1">All data automatically saved to your browser • Refresh-proof</p>
+            </div>
+            <button onclick="clearData()" class="bg-red-50 text-red-700 border border-red-200 px-5 py-3 rounded-xl font-medium hover:bg-red-100 transition-all flex items-center">
+                <span class="mr-2 text-xl">⚠️</span> Reset All Data
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="bg-white rounded-2xl shadow-md p-6 border border-indigo-100">
+                <h2 class="text-2xl font-bold text-gray-900 mb-5 flex items-center">
+                    <span class="bg-indigo-100 text-indigo-800 rounded-full h-8 w-8 flex items-center justify-center mr-3 text-lg">1</span>
+                    Record New Sale
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Item</label>
+                        <select id="itemSelect" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-lg"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
+                            <input type="number" id="saleQty" value="1" min="1" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Sale Price (₦)</label>
+                            <input type="number" id="salePrice" value="0" min="0" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 text-lg">
+                        </div>
+                    </div>
+                    <button onclick="addSale()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl text-lg transition shadow-md flex items-center justify-center">
+                        <span class="mr-3 text-2xl">➕</span> Add Sale Transaction
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-md p-6 border border-emerald-100">
+                <h2 class="text-2xl font-bold text-gray-900 mb-5 flex items-center">
+                    <span class="bg-emerald-100 text-emerald-800 rounded-full h-8 w-8 flex items-center justify-center mr-3 text-lg">2</span>
+                    Loan Management
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Person Name</label>
+                        <input type="text" id="loanPerson" placeholder="Use 'Me' for your personal loans" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 text-lg">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                            <select id="loanType" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 text-lg">
+                                <option value="loan">New Loan</option>
+                                <option value="repayment">Repayment</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Amount (₦)</label>
+                            <input type="number" id="loanAmount" value="0" class="w-full p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 text-lg">
+                        </div>
+                    </div>
+                    <button onclick="addLoan()" id="loanBtn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-6 rounded-xl text-lg transition shadow-md flex items-center justify-center">
+                        Record New Loan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="summarySection" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10"></div>
+
+        <div class="space-y-10">
+            <div id="salesTableContainer" class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-200"></div>
+            <div id="loansTableContainer" class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-200"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const costPrices = {
+            'SM B310e': 9396, 'SM B311V': 21419, 'Nokia 2720': 21911, 'SM E1272': 14386, 'Nokia 5310': 13772
+        };
+
+        let sales = JSON.parse(localStorage.getItem('shop_sales')) || [];
+        let loans = JSON.parse(localStorage.getItem('shop_loans')) || [];
+
+        // --- HELPERS ---
+        const formatCurrency = (num) => `₦${Math.abs(num).toLocaleString()}`;
+        const formatDate = (iso) => new Date(iso).toLocaleDateString('en-NG', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+
+        // --- CORE ACTIONS ---
+        function addSale() {
+            const item = document.getElementById('itemSelect').value;
+            const qty = parseInt(document.getElementById('saleQty').value);
+            const salePrice = parseFloat(document.getElementById('salePrice').value);
+
+            if (qty > 0 && salePrice > 0) {
+                sales.push({ id: Date.now(), item, qty, salePrice, timestamp: new Date().toISOString() });
+                saveAndRender();
+            } else { alert("Invalid inputs"); }
+        }
+
+        function addLoan() {
+            const person = document.getElementById('loanPerson').value.trim();
+            const amount = parseFloat(document.getElementById('loanAmount').value);
+            const type = document.getElementById('loanType').value;
+
+            if (person && amount > 0) {
+                loans.push({ id: Date.now(), person, amount, type, timestamp: new Date().toISOString() });
+                saveAndRender();
+                document.getElementById('loanPerson').value = '';
+            } else { alert("Enter name and amount"); }
+        }
+
+        function deleteSale(id) { if(confirm("Delete sale?")) { sales = sales.filter(s => s.id !== id); saveAndRender(); } }
+        function deleteLoan(id) { if(confirm("Delete loan?")) { loans = loans.filter(l => l.id !== id); saveAndRender(); } }
+        
+        function clearData() {
+            if(confirm("Delete EVERYTHING?")) {
+                sales = []; loans = []; saveAndRender();
+            }
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('shop_sales', JSON.stringify(sales));
+            localStorage.setItem('shop_loans', JSON.stringify(loans));
+            render();
+        }
+
+        // --- RENDER ENGINE ---
+        function render() {
+            // 1. Setup Item Dropdown
+            const select = document.getElementById('itemSelect');
+            if(select.innerHTML === "") {
+                select.innerHTML = Object.entries(costPrices).map(([name, price]) => 
+                    `<option value="${name}">${name} • Cost: ${formatCurrency(price)}</option>`).join('');
+            }
+
+            // 2. Calculations
+            let totalProfit = 0;
+            const salesRows = sales.map(s => {
+                const profit = (s.salePrice - costPrices[s.item]) * s.qty;
+                totalProfit += profit;
+                return `
+                    <tr class="hover:bg-indigo-50 border-b">
+                        <td class="px-4 py-3 text-sm">${formatDate(s.timestamp)}</td>
+                        <td class="px-4 py-3 font-bold">${s.item}</td>
+                        <td class="px-4 py-3">${s.qty}</td>
+                        <td class="px-4 py-3">${formatCurrency(s.salePrice)}</td>
+                        <td class="px-4 py-3 text-green-700 font-bold">${formatCurrency(profit)}</td>
+                        <td class="px-4 py-3"><button onclick="deleteSale(${s.id})" class="text-red-500">✕</button></td>
+                    </tr>`;
+            }).join('');
+
+            const accountantDebt = loans.reduce((sum, l) => {
+                if(l.person.toLowerCase() === 'me' || l.person.toLowerCase() === 'accountant') {
+                    return l.type === 'loan' ? sum + l.amount : sum - l.amount;
+                }
+                return sum;
+            }, 0);
+
+            const myShare = totalProfit / 2;
+            const finalCommission = myShare - accountantDebt;
+
+            // 3. Update UI Sections
+            document.getElementById('summarySection').innerHTML = `
+                <div class="bg-white p-6 rounded-2xl shadow border-l-4 border-indigo-500 text-center">
+                    <h3 class="text-gray-500">Total Shop Profit</h3>
+                    <p class="text-3xl font-black text-indigo-700">${formatCurrency(totalProfit)}</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow border-l-4 border-emerald-500 text-center">
+                    <h3 class="text-gray-500">My Share (50%)</h3>
+                    <p class="text-3xl font-black text-emerald-700">${formatCurrency(myShare)}</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow border-l-4 border-amber-500 text-center">
+                    <h3 class="text-gray-500">Final Commission</h3>
+                    <p class="text-3xl font-black ${finalCommission >= 0 ? 'text-amber-700' : 'text-red-600'}">${formatCurrency(finalCommission)}</p>
+                    ${accountantDebt > 0 ? `<p class="text-xs text-red-500 mt-1">Deducted ${formatCurrency(accountantDebt)} in loans</p>` : ''}
+                </div>
+            `;
+
+            document.getElementById('salesTableContainer').innerHTML = `
+                <div class="px-6 py-4 bg-indigo-50 font-bold">Sales Transactions</div>
+                <table class="w-full text-left">
+                    <thead class="bg-indigo-600 text-white text-xs uppercase">
+                        <tr><th class="p-4">Date</th><th class="p-4">Item</th><th class="p-4">Qty</th><th class="p-4">Price</th><th class="p-4">Profit</th><th class="p-4"></th></tr>
+                    </thead>
+                    <tbody>${salesRows || '<tr><td colspan="6" class="p-10 text-center text-gray-400">No sales yet</td></tr>'}</tbody>
+                </table>
+            `;
+
+            const loanRows = loans.map(l => `
+                <tr class="hover:bg-emerald-50 border-b">
+                    <td class="px-4 py-3 text-sm">${formatDate(l.timestamp)}</td>
+                    <td class="px-4 py-3 font-bold">${l.person}</td>
+                    <td class="px-4 py-3 ${l.type === 'loan' ? 'text-red-500' : 'text-emerald-600'}">${l.type.toUpperCase()}</td>
+                    <td class="px-4 py-3 font-bold">${formatCurrency(l.amount)}</td>
+                    <td class="px-4 py-3"><button onclick="deleteLoan(${l.id})" class="text-red-500">✕</button></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('loansTableContainer').innerHTML = `
+                <div class="px-6 py-4 bg-emerald-50 font-bold">Loan History</div>
+                <table class="w-full text-left">
+                    <thead class="bg-emerald-600 text-white text-xs uppercase">
+                        <tr><th class="p-4">Date</th><th class="p-4">Person</th><th class="p-4">Type</th><th class="p-4">Amount</th><th class="p-4"></th></tr>
+                    </thead>
+                    <tbody>${loanRows || '<tr><td colspan="5" class="p-10 text-center text-gray-400">No loans yet</td></tr>'}</tbody>
+                </table>
+            `;
+        }
+
+        // --- INITIALIZE ---
+        render();
+
+        // Toggle Loan Button Color based on type select
+        document.getElementById('loanType').addEventListener('change', (e) => {
+            const btn = document.getElementById('loanBtn');
+            if(e.target.value === 'loan') {
+                btn.className = "w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-6 rounded-xl text-lg transition shadow-md";
+                btn.innerText = "Record New Loan";
+            } else {
+                btn.className = "w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl text-lg transition shadow-md";
+                btn.innerText = "Record Repayment";
+            }
+        });
+    </script>
+</body>
+</html>
